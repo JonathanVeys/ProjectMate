@@ -39,6 +39,14 @@ function update_element(content = "Loading...", element_id) {
     }
 }
 
+function update_tasks_completed(num_completed_tasks, num_total_tasks) {
+    const tasks_completed = document.getElementById("completed-tasks-display");
+
+    if (tasks_completed) {
+        tasks_completed.textContent = `${num_completed_tasks}/${num_total_tasks}`
+    }
+}
+
 async function update_task_completion(acessToken, taskId, completed) {
     const res = await fetch(`/tasks/update/${taskId}`, {
         method: "PATCH",
@@ -55,10 +63,9 @@ async function update_task_completion(acessToken, taskId, completed) {
     }
 }
 
-async function show_tasks(tasks) {
-    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
-    const accessToken = sessionData.session?.access_token;
+async function show_tasks(tasks, accessToken) {
     const container = document.getElementById("upcoming-tasks");
+
     tasks.forEach(task => {
         const taskEl = document.createElement("div");
         taskEl.className = "task-item";
@@ -73,7 +80,6 @@ async function show_tasks(tasks) {
             const isCompleted = event.target.checked;
             await update_task_completion(accessToken, taskId, isCompleted);
             update_progress_bar()
-            // updateUrgencyState();
         });
 
         container.appendChild(taskEl);
@@ -90,6 +96,27 @@ function update_progress_bar() {
     const bar = document.getElementById("progress-bar");
     bar.style.width = percent + "%";
     bar.textContent = percent + "%";
+}
+
+function load_avatar(avatar_url) {
+    document.getElementById("avatar-icn").src = avatar_url;
+}
+
+
+function days_between(deadline, today) {
+    const deadlineDate = new Date(deadline);
+    const todayDate = new Date(today);
+    const diffMs = deadlineDate - todayDate;
+    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    return diffDays;
+}
+
+function update_days_remaining(days_remaining) {
+    const days_remaining_el = document.getElementById("days-remaining-val");
+
+    if (days_remaining_el) {
+        days_remaining_el.textContent = days_remaining
+    }
 }
 
 
@@ -111,8 +138,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const project_data = await get_project_data(accessToken, projectId)
     const tasks = await get_tasks(accessToken, projectId)
 
-    console.log(project_data);
-
     // User data
     const username = user?.user_metadata?.full_name
 
@@ -124,13 +149,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Task data
     const completedTasks = tasks.filter(task => task.completed === true);
     const incompleteTasks = tasks.filter(task => task.completed === false); 
+    const totalDuration = incompleteTasks.reduce((sum, task) => sum + task.duration, 0);
 
     update_element(`${username} ▼`, "username");
     update_element(project_title, "project-title");
     update_element(project_deadline, "metadata-deadline");
     update_element(project_weighting, "metadata-weighting");
-    await show_tasks(tasks);
+    update_element(totalDuration, "stat-time-remaining")
+    await show_tasks(tasks, accessToken);
     update_progress_bar(completedTasks.length / tasks.length * 100, "progress-bar");
+    update_tasks_completed(completedTasks.length, tasks.length);
+    update_days_remaining(days_between(project_deadline, new Date().toJSON()));
 });
 
 

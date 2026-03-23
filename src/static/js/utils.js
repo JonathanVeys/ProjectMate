@@ -7,17 +7,55 @@ if (!window.supabase) {
     console.error("Supabase library not loaded");
 }
 
-// Function to handle menu bar
+
+// --- Utility Functions ---
+
+function home() {
+    window.location.href = "/pages/landing";
+}
+
+function load_avatar(avatar_url) {
+    document.getElementById("avatar-icn").src = avatar_url;
+}
+
+// --- API Class ---
+
+async function delete_user(accessToken, user_id) {
+    if (!accessToken || !user_id) return;
+
+    return;
+}
+
+// --- UI Functions ---
+
 function toggleUserMenu() {
     const menu = document.getElementById("userDropdown");
     menu.classList.toggle("open");
 }
 
+// --- Initialisation ---
+
+async function init() {
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    const user = sessionData.session?.user;
+
+    if (!user || !accessToken) return;
+    const avatar_url = user?.user_metadata?.avatar_url;
+    console.log(avatar_url);
+    load_avatar(avatar_url);
+}
+
+// --- Event Listeners ---
+
+document.addEventListener("DOMContentLoaded", init)
+
+
+
 // Close menu if user clicks outside
 document.addEventListener("click", function(event) {
     const menu = document.querySelector(".user-menu");
     const dropdown = document.getElementById("userDropdown");
-    const logout = document.getElementById("")
 
     if (!menu || !dropdown) return; 
 
@@ -25,21 +63,3 @@ document.addEventListener("click", function(event) {
         dropdown.classList.remove("open");
     }
 });
-
-
-document.addEventListener("DOMContentLoaded", () => {
-    const deleteLink = document.getElementById("deleteAccount");
-    console.log(deleteLink);
-    if (!deleteLink) return;
-
-    deleteLink.addEventListener("click", (e) => {
-        e.preventDefault(); 
-        deleteUser();
-    });
-});
-
-
-
-function home() {
-    window.location.href = "/pages/landing";
-}

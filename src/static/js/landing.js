@@ -58,16 +58,15 @@ async function deleteUser() {
     }
 }
 
+
 async function submitProjectForm(event) {
     event.preventDefault();
-
+    closeModal();
+    generate_ghost_tile();
     const form = event.target;
     const formData = new FormData(form);
     const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
     const accessToken = sessionData.session?.access_token;
-
-    // Show spinner
-    document.getElementById("loading-overlay").classList.remove("hidden-loading");
 
     try {
         const response = await fetch("/projects/create", {
@@ -78,21 +77,22 @@ async function submitProjectForm(event) {
             body: formData
         });
 
-        const data = await response.json();
-
-        closeModal();
+        const data = await response.json()
+        console.log(data)
 
         if (data.success) {
-            location.reload();
+            remove_ghost_tile()
+            window.location.reload();
         } else {
-            alert("Error creating project");
+            remove_ghost_tile()
+            alert("Error creating project")
         }
-    } catch (err) {
+
+    }
+    catch (err) {
         console.error(err);
-        alert("Unexpected error");
-    } finally {
-        // Hide spinner after everything completes
-        document.getElementById("loading-overlay").classList.add("hidden-loading");
+        remove_ghost_tile()
+        alert(`Error creating project: ${err}`)
     }
 }
 
@@ -126,6 +126,26 @@ function closeModal() {
     document.getElementById("newProjectModal").classList.add("hidden");
 }
 
+function generate_ghost_tile() {
+    const container = document.getElementById("projects-container");
+    const newProjectTile = document.getElementById("new-project-tile");
+
+    const tile = document.createElement("div");
+    tile.className = "tile ghost";
+    tile.id = "ghost-tile"
+
+    tile.innerHTML = `
+        <h3>Generating Project...</h3>
+        <div class="loader"></div>
+    `;
+    container.insertBefore(tile, newProjectTile);
+}
+
+function remove_ghost_tile() {
+    const ghost_tile = document.getElementById("ghost-tile")
+    if (ghost_tile) ghost_tile.remove();
+}
+
 // --- Initialisation ---
 
 async function init() {
@@ -133,7 +153,7 @@ async function init() {
     const accessToken = sessionData.session?.access_token;
     const user = sessionData.session?.user;
 
-    if (!accessToken || !user) return;  // ← add this
+    if (!accessToken || !user) return;  
 
     const projects = await get_projects(accessToken)
     const avatar_url = user?.user_metadata?.avatar_url;
@@ -150,8 +170,9 @@ document.addEventListener("DOMContentLoaded", init);
 document.addEventListener("click", async (event) => {
     const deleteButton = event.target.closest(".delete-project");
     const openButton = event.target.closest(".open-project");
+    const createProject = event.target.closest("#new-project-tile");
 
-    if (!deleteButton && !openButton) return;
+    if (!deleteButton && !openButton && !createProject) return;
 
     const { data: sessionData } = await supabaseClient.auth.getSession();
     const accessToken = sessionData.session?.access_token;
@@ -164,6 +185,10 @@ document.addEventListener("click", async (event) => {
     if (openButton) {
         const projectId = openButton.dataset.projectId;
         window.location.href = `/pages/projects/${projectId}`;
+    }
+
+    if (createProject) {
+        openModal()
     }
 })
 
